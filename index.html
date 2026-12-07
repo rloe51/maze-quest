@@ -207,7 +207,7 @@ const KEY=[
  {d:'M135 33h55v24h-55z',bb:[135,33,55,24]},
  {d:'M190 33h55v24h-55z',bb:[190,33,55,24]},
  {d:'M245 33h60v24h-12v22h-14v-22h-10v16h-14v-16h-10z',bb:[245,33,60,46]}];
-const DIFF=[{n:'Easy',c:5,r:7},{n:'Medium',c:8,r:11},{n:'Hard',c:11,r:15}];
+const DIFF=[{n:'Easy',c:5,r:7},{n:'Medium',c:8,r:11},{n:'Hard',c:13,r:19}];
 const CHEERS=['Great job!','You did it!','Super!','Awesome!','Way to go!','Hooray!'];
 const IC={home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
  back:'<svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg>',
@@ -319,7 +319,7 @@ let G=null,T=WORLDS[0],dragging=false,last=0;
 const cv=$('#cv'),ctx=cv.getContext('2d');
 function startFree(d){begin({mode:'free',d,c:DIFF[d].c,r:DIFF[d].r,seed:(Math.random()*1e9)|0,w:(Math.random()*5)|0,title:DIFF[d].n})}
 function startStory(n){
-  const w=Math.floor(n/6),c=4+Math.floor(n*7/29);
+  const w=Math.floor(n/6),c=4+Math.round(n*9/29);
   begin({mode:'story',n,c,r:Math.round(c*1.45),seed:n*7919+101,w,title:'Level '+(n+1),key:n%6===5});
   if(n%6===0&&!S.intro[w]){S.intro[w]=1;save();showIntro(w)}
 }
@@ -332,9 +332,12 @@ function begin(o){
   const rnd=rng(o.seed),st=$('#stage');let c=o.c,r=o.r;
   if(st.clientWidth>st.clientHeight*1.15)[c,r]=[r,c];
   const g=genMaze(c,r,rnd),goal=c*r-1;
-  let dead=[];for(let i=1;i<goal;i++){let n=0;for(let b=1;b<16;b<<=1)if(g[i]&b)n++;if(n===3)dead.push(i)}
+  // cells reachable from the start without stepping on the goal (so no star hides behind it)
+  const ok=new Uint8Array(c*r),q=[0];ok[0]=1;
+  for(let h=0;h<q.length;h++){const i=q[h],x=i%c,y=(i/c)|0;for(const d of D){if(g[i]&d[2])continue;const j=(y+d[1])*c+x+d[0];if(!ok[j]&&j!==goal){ok[j]=1;q.push(j)}}}
+  let dead=[];for(let i=1;i<goal;i++){if(!ok[i])continue;let n=0;for(let b=1;b<16;b<<=1)if(g[i]&b)n++;if(n===3)dead.push(i)}
   for(let i=dead.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[dead[i],dead[j]]=[dead[j],dead[i]]}
-  if(dead.length<3)for(let i=1;i<goal&&dead.length<3;i++)if(!dead.includes(i))dead.push(i);
+  if(dead.length<3)for(let i=1;i<goal&&dead.length<3;i++)if(ok[i]&&!dead.includes(i))dead.push(i);
   G={...o,c,r,g,goal,h:{i:0,from:0,to:0,t:0,mv:false},trail:[0],stars:new Set(dead.slice(0,3)),got:0,hint:null,won:false,target:null,steps:0};
   T=WORLDS[o.w];
   const gm=$('#game');gm.style.background=`linear-gradient(${T.bg[0]},${T.bg[1]})`;gm.classList.toggle('dark',!!T.dark);
