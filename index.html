@@ -54,7 +54,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 .big:active{transform:translateY(5px);box-shadow:0 2px 0 #0003}
 .big .em{font-size:44px;line-height:1}
 .big b{display:block;font-size:28px;line-height:1.1}.big small{display:block;font-size:16px;opacity:.95}
-.m-free{background:#ff8a3d}.m-story{background:#8b5cf6}
+.m-free{background:#ff8a3d}.m-story{background:#8b5cf6}.m-super{background:#0ea5b7}
 .snd-home{position:absolute;top:10px;left:12px;z-index:2}
 
 /* DIFFICULTY */
@@ -104,6 +104,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 @keyframes pulse{50%{transform:scale(1.09)}}
 .st{height:22px;font-size:17px;color:#ffc400;letter-spacing:1px;text-shadow:0 1px 0 #0003}
 .st i{font-style:normal;color:#fff;opacity:.85}
+.qtitle{margin:4px 0 12px;text-align:center;font-size:30px;line-height:1.1}
 .chestw{background:linear-gradient(160deg,#fff4b8,#ffd36b);text-align:center}
 .chestw .chest{width:170px;display:block;margin:0 auto 6px}
 .reset{display:block;margin:10px auto 0;font-size:15px;color:#7d7596;text-decoration:underline;padding:10px}
@@ -149,6 +150,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
     <div class="modes">
       <button class="big m-free" id="goFree"><span class="em">🎲</span><span><b>Free Play</b><small>Easy, medium or hard</small></span></button>
       <button class="big m-story" id="goStory"><span class="em">🗺️</span><span><b>Story Quest</b><small id="storySub">Find the 5 key pieces</small></span></button>
+      <button class="big m-super" id="goSuper"><span class="em">🏔️</span><span><b>Super Quest</b><small id="superSub">Only hard mazes!</small></span></button>
     </div>
   </div>
 </section>
@@ -173,7 +175,7 @@ button:focus-visible{outline:4px solid #fff;outline-offset:3px}
 </section>
 
 <section class="screen" id="final">
-  <div class="bar"><button class="ib" id="fBack" aria-label="Back to map"></button><div class="ttl">The Rainbow Key</div><button class="ib snd" aria-label="Sound on or off"></button></div>
+  <div class="bar"><button class="ib" id="fBack" aria-label="Back to map"></button><div class="ttl" id="fTitle">The Rainbow Key</div><button class="ib snd" aria-label="Sound on or off"></button></div>
   <div class="fin">
     <p id="fsay"></p>
     <svg id="fkey" viewBox="-4 4 323 82"></svg>
@@ -201,6 +203,22 @@ const WORLDS=[
   intro:'3, 2, 1, blast off! The purple piece is floating in space!'},
  {name:'Volcano Peak',bg:['#ffd9b3','#ff9a5c'],floor:'#fff6ec',wall:'#e8590c',wd:'#9c3a06',trail:'#ffd43b',goal:'💎',deco:['🌋','🔥','🦕','🪨'],key:'#f97316',kn:'orange',
   intro:'The last piece is on Volcano Peak! It is hot here. Find the orange piece!'}];
+const WORLDS2=[
+ {name:'Ice Castle',bg:['#e6f8ff','#a5e3ff'],floor:'#f7fdff',wall:'#38bdf8',wd:'#0e7490',trail:'#ff8fc7',goal:'⛄',deco:['❄️','🐧','⛄','🏔️'],key:'#06b6d4',kn:'ice blue',
+  intro:'A new quest! The Crystal Key is lost in 5 very tricky places. Only a maze master can find it! The first piece is in the Ice Castle. Brrr!'},
+ {name:'Desert Pyramids',bg:['#fff3c4','#f5c96b'],floor:'#fffaeb',wall:'#c2852b',wd:'#8a5a12',trail:'#4fc3f7',goal:'🏺',deco:['🌵','🐫','☀️','🐍'],key:'#eab308',kn:'gold',
+  intro:'It is hot and sandy in the desert! The gold piece is hidden in the pyramids. Can you find it?'},
+ {name:'Cloud Kingdom',bg:['#fbf0ff','#d9c6ff'],floor:'#fdfaff',wall:'#c084fc',wd:'#8b4fc7',trail:'#ffd23f',goal:'🌈',deco:['☁️','🌈','🎈','🕊️'],key:'#e879f9',kn:'magenta',
+  intro:'Up, up, up into the clouds! The magenta piece is floating in the Cloud Kingdom.'},
+ {name:'Dino Valley',bg:['#eaf8c8','#b5dd7a'],floor:'#fbfff0',wall:'#65a30d',wd:'#3f6212',trail:'#ff8a5c',goal:'🥚',deco:['🦕','🌿','🦴','🦖'],key:'#84cc16',kn:'lime',
+  intro:'Stomp, stomp! The dinosaurs are guarding the lime piece. Be brave!'},
+ {name:'Crystal Cave',bg:['#23426b','#0b1a33'],floor:'#f6f3ff',wall:'#f472b6',wd:'#9d174d',trail:'#ffd23f',goal:'👑',deco:['💎','🔮','✨','🦇'],key:'#ef4444',kn:'red',dark:1,
+  intro:'This is the last and hardest place! The red piece shines deep in the Crystal Cave.'}];
+const ALLW=WORLDS.concat(WORLDS2);
+const QUESTS={
+ story:{name:'Story Quest',keyName:'Rainbow Key',worlds:WORLDS,seed:101,size:n=>4+Math.round(n*9/29)},
+ super:{name:'Super Quest',keyName:'Crystal Key',worlds:WORLDS2,seed:50101,size:n=>11+Math.round(n*3/29)}};
+let Q=QUESTS.story;
 const KEY=[
  {d:'M10 45a35 35 0 1 0 70 0a35 35 0 1 0-70 0zM30 45a15 15 0 1 1 30 0a15 15 0 1 1-30 0z',bb:[10,10,70,70]},
  {d:'M80 33h55v24h-55z',bb:[80,33,55,24]},
@@ -218,10 +236,11 @@ const IC={home:'<svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h
 
 /* ---------- saved progress ---------- */
 const SK='mazequest-v1';
-let S={hero:0,done:0,stars:[],sound:true,intro:[],finished:false};
+let S={hero:0,done:0,stars:[],sound:true,intro:[],finished:false,q2:{done:0,stars:[],intro:[],finished:false}};
 try{Object.assign(S,JSON.parse(localStorage.getItem(SK)||'{}'))}catch(e){}
 const save=()=>{try{localStorage.setItem(SK,JSON.stringify(S))}catch(e){}};
-const have=()=>WORLDS.map((w,i)=>S.done>i*6+5);
+const prog=()=>Q===QUESTS.super?S.q2:S;
+const have=()=>Q.worlds.map((w,i)=>prog().done>i*6+5);
 
 /* ---------- sound (all generated, soft) ---------- */
 let AC,master,music,mTimer=null,nextT=0,beat=0;
@@ -285,9 +304,11 @@ function renderHome(){
   $('#heroes').innerHTML=HEROES.map((h,i)=>`<button class="hero${i===S.hero?' sel':''}" data-h="${i}" aria-label="${h.n}"><b>${h.e}</b><span>${h.n}</span></button>`).join('');
   $$('.hero').forEach(b=>b.onclick=()=>{S.hero=+b.dataset.h;save();renderHome();sfx('snap')});
   $('#storySub').textContent=S.done>=30?'All 30 levels done!':S.done?`Keep going: level ${S.done+1}`:'Find the 5 key pieces';
+  $('#superSub').textContent=S.q2.done>=30?'All 30 levels done!':S.q2.done?`Keep going: level ${S.q2.done+1}`:'Only hard mazes!';
 }
 $('#goFree').onclick=()=>show('diff');
-$('#goStory').onclick=openMap;
+$('#goStory').onclick=()=>{Q=QUESTS.story;openMap()};
+$('#goSuper').onclick=()=>{Q=QUESTS.super;openMap()};
 $$('[data-d]').forEach(b=>b.onclick=()=>startFree(+b.dataset.d));
 
 /* ---------- maze making ---------- */
@@ -317,14 +338,14 @@ function bfs(a,b,max=1e6){
 /* ---------- game ---------- */
 let G=null,T=WORLDS[0],dragging=false,last=0;
 const cv=$('#cv'),ctx=cv.getContext('2d');
-function startFree(d){begin({mode:'free',d,c:DIFF[d].c,r:DIFF[d].r,seed:(Math.random()*1e9)|0,w:(Math.random()*5)|0,title:DIFF[d].n})}
+function startFree(d){begin({mode:'free',d,c:DIFF[d].c,r:DIFF[d].r,seed:(Math.random()*1e9)|0,T:ALLW[(Math.random()*ALLW.length)|0],title:DIFF[d].n})}
 function startStory(n){
-  const w=Math.floor(n/6),c=4+Math.round(n*9/29);
-  begin({mode:'story',n,c,r:Math.round(c*1.45),seed:n*7919+101,w,title:'Level '+(n+1),key:n%6===5});
-  if(n%6===0&&!S.intro[w]){S.intro[w]=1;save();showIntro(w)}
+  const w=Math.floor(n/6),c=Q.size(n);
+  begin({mode:'story',n,c,r:Math.round(c*1.45),seed:n*7919+Q.seed,w,T:Q.worlds[w],title:'Level '+(n+1),key:n%6===5});
+  if(n%6===0&&!prog().intro[w]){prog().intro[w]=1;save();showIntro(w)}
 }
 function showIntro(w){
-  const W=WORLDS[w];
+  const W=Q.worlds[w];
   overlay(`<div class="bigem">${W.deco.slice(0,3).join('')}</div><h2>${W.name}</h2><p>${W.intro}</p>`,[{t:"Let's go!",fn:()=>{}}]);
 }
 function begin(o){
@@ -339,7 +360,7 @@ function begin(o){
   for(let i=dead.length-1;i>0;i--){const j=(rnd()*(i+1))|0;[dead[i],dead[j]]=[dead[j],dead[i]]}
   if(dead.length<3)for(let i=1;i<goal&&dead.length<3;i++)if(ok[i]&&!dead.includes(i))dead.push(i);
   G={...o,c,r,g,goal,h:{i:0,from:0,to:0,t:0,mv:false},trail:[0],stars:new Set(dead.slice(0,3)),got:0,hint:null,won:false,target:null,steps:0};
-  T=WORLDS[o.w];
+  T=o.T;
   const gm=$('#game');gm.style.background=`linear-gradient(${T.bg[0]},${T.bg[1]})`;gm.classList.toggle('dark',!!T.dark);
   $('#gTitle').textContent=o.title;updStars();
   $('#deco').innerHTML=Array.from({length:10},(_,k)=>`<span style="left:${(k%2?55:-5)+Math.random()*45}%;top:${k*10+Math.random()*6-3}%;font-size:${38+Math.random()*30}px;--r:${Math.random()*40-20}deg">${T.deco[k%4]}</span>`).join('');
@@ -434,7 +455,7 @@ function onWin(){
   G.won=true;sfx('win');const[x,y]=toClient(ctr(G.goal));burst(x,y,40);confetti(90);
   const got=G.got,g=G;
   if(g.mode==='story'){
-    const n=g.n;S.stars[n]=Math.max(S.stars[n]||0,got);if(S.done===n)S.done=n+1;save();
+    const n=g.n,pr=prog();pr.stars[n]=Math.max(pr.stars[n]||0,got);if(pr.done===n)pr.done=n+1;save();
     setTimeout(()=>g.key?keyFound(g.w,n):winCard(got,g),800);
   }else setTimeout(()=>winCard(got,g),800);
 }
@@ -444,28 +465,29 @@ function winCard(got,g){
   overlay(`<div class="bigem">${HEROES[S.hero].e}</div><h2>${CHEERS[(Math.random()*CHEERS.length)|0]}</h2>${starRow(got)}<p>${got===3?'You found all the stars!':'You made it to the end!'}</p>`,btns);
 }
 function keySvg(hv,hi,cls='keyart'){
-  return `<svg class="${cls}" viewBox="-4 4 323 82">${KEY.map((k,i)=>`<path d="${k.d}" fill-rule="evenodd" fill="${hv[i]?WORLDS[i].key:'#ece8f5'}" stroke="${hv[i]?'#00000030':'#b9b3cc'}" stroke-width="3"${hv[i]?'':' stroke-dasharray="6 5"'}${i===hi?' class="hi"':''}/>`).join('')}</svg>`;
+  return `<svg class="${cls}" viewBox="-4 4 323 82">${KEY.map((k,i)=>`<path d="${k.d}" fill-rule="evenodd" fill="${hv[i]?Q.worlds[i].key:'#ece8f5'}" stroke="${hv[i]?'#00000030':'#b9b3cc'}" stroke-width="3"${hv[i]?'':' stroke-dasharray="6 5"'}${i===hi?' class="hi"':''}/>`).join('')}</svg>`;
 }
 function keyFound(w,n){
   sfx('key');confetti(60);
   const hv=have(),cnt=hv.filter(Boolean).length,left=5-cnt;
   const btns=cnt===5?[{t:'Build the key!',fn:openFinal},{t:'Map',fn:openMap}]:[{t:'Next world ▶',fn:()=>startStory(n+1)},{t:'Map',fn:openMap}];
-  overlay(`${keySvg(hv,w)}<h2>You found it!</h2><p>You found the ${WORLDS[w].kn} key piece!<br>${left?`${left} more to go!`:'You have all 5 pieces!'}</p>`,btns);
+  overlay(`${keySvg(hv,w)}<h2>You found it!</h2><p>You found the ${Q.worlds[w].kn} key piece!<br>${left?`${left} more to go!`:'You have all 5 pieces!'}</p>`,btns);
 }
 
 /* ---------- story map ---------- */
 function openMap(){show('map');renderMap()}
 function renderMap(){
   $('#mapkey').innerHTML=keySvg(have(),-1);
-  $('#mapw').innerHTML=WORLDS.map((w,wi)=>`<section class="world" style="background:linear-gradient(160deg,${w.bg[0]},${w.bg[1]});--wc:${w.wall};--wd:${w.wd};--kc:${w.key}"${w.dark?' data-dark':''}>
+  const pr=prog();
+  $('#mapw').innerHTML=`<h1 class="qtitle">${Q.name}</h1>`+Q.worlds.map((w,wi)=>`<section class="world" style="background:linear-gradient(160deg,${w.bg[0]},${w.bg[1]});--wc:${w.wall};--wd:${w.wd};--kc:${w.key}"${w.dark?' data-dark':''}>
     <div class="wh"><span>${w.deco[0]}</span><h2>${w.name}</h2><span>${w.deco[1]}</span></div>
-    <div class="lv">${[0,1,2,3,4,5].map(k=>{const n=wi*6+k,open=n<=S.done,st=S.stars[n]||0;
-      return `<div class="lvc"><button class="bub${open?'':' lock'}${k===5&&open?' kb':''}${n===S.done?' cur':''}" data-n="${n}"${open?'':' disabled'} aria-label="Level ${n+1}">${!open?IC.lock:k===5?'🗝️':n+1}</button><div class="st">${n<S.done?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':''}</div></div>`}).join('')}</div></section>`).join('')
-   +`<section class="world chestw"><div class="wh"><h2>Treasure Chest</h2></div>${chestSvg(S.finished)}<button class="btn" id="goFinal"${S.done>=30?'':' disabled'}>${S.done>=30?(S.finished?'Open it again!':'Open the chest!'):'Find all 5 key pieces'}</button></section>
-   <button class="reset" id="reset">Start the story over</button>`;
+    <div class="lv">${[0,1,2,3,4,5].map(k=>{const n=wi*6+k,open=n<=pr.done,st=pr.stars[n]||0;
+      return `<div class="lvc"><button class="bub${open?'':' lock'}${k===5&&open?' kb':''}${n===pr.done?' cur':''}" data-n="${n}"${open?'':' disabled'} aria-label="Level ${n+1}">${!open?IC.lock:k===5?'🗝️':n+1}</button><div class="st">${n<pr.done?'★'.repeat(st)+'<i>'+'★'.repeat(3-st)+'</i>':''}</div></div>`}).join('')}</div></section>`).join('')
+   +`<section class="world chestw"><div class="wh"><h2>Treasure Chest</h2></div>${chestSvg(pr.finished)}<button class="btn" id="goFinal"${pr.done>=30?'':' disabled'}>${pr.done>=30?(pr.finished?'Open it again!':'Open the chest!'):'Find all 5 key pieces'}</button></section>
+   <button class="reset" id="reset">Start ${Q.name} over</button>`;
   $$('.bub[data-n]').forEach(b=>b.onclick=()=>startStory(+b.dataset.n));
   $('#goFinal').onclick=openFinal;
-  $('#reset').onclick=()=>overlay('<h2>Start over?</h2><p>All levels and key pieces will be reset.</p>',[{t:'Keep playing',fn:()=>{}},{t:'Start over',fn:()=>{Object.assign(S,{done:0,stars:[],intro:[],finished:false});save();renderMap()}}]);
+  $('#reset').onclick=()=>overlay('<h2>Start over?</h2><p>All levels and key pieces will be reset.</p>',[{t:'Keep playing',fn:()=>{}},{t:'Start over',fn:()=>{Object.assign(pr,{done:0,stars:[],intro:[],finished:false});save();renderMap()}}]);
   const cur=$('.bub.cur');if(cur)cur.scrollIntoView({block:'center'});
 }
 function chestSvg(open){
@@ -479,15 +501,15 @@ function chestSvg(open){
 
 /* ---------- final key puzzle ---------- */
 let F={placed:0,opened:false};
-function pieceSvg(i){const b=KEY[i].bb;return `<svg viewBox="${b[0]-3} ${b[1]-3} ${b[2]+6} ${b[3]+6}"><path d="${KEY[i].d}" fill-rule="evenodd" fill="${WORLDS[i].key}" stroke="#00000030" stroke-width="3"/></svg>`}
+function pieceSvg(i){const b=KEY[i].bb;return `<svg viewBox="${b[0]-3} ${b[1]-3} ${b[2]+6} ${b[3]+6}"><path d="${KEY[i].d}" fill-rule="evenodd" fill="${Q.worlds[i].key}" stroke="#00000030" stroke-width="3"/></svg>`}
 function openFinal(){
-  show('final');F={placed:0,opened:false};
+  show('final');F={placed:0,opened:false};$('#fTitle').textContent='The '+Q.keyName;
   $('#fsay').textContent='Drag each piece up onto the key!';
   $('#fkey').classList.remove('done');
   $('#fkey').innerHTML=KEY.map((k,i)=>`<path id="slot${i}" d="${k.d}" fill-rule="evenodd" fill="#ffffffb0" stroke="#9d94b8" stroke-width="3" stroke-dasharray="6 5"/>`).join('');
   $('#chestbox').innerHTML=chestSvg(false);$('#chestbox').className='';$('#frow').classList.remove('on');
   const order=[0,1,2,3,4].sort(()=>Math.random()-.5);
-  $('#tray').innerHTML=order.map(i=>`<button class="pc" data-i="${i}" aria-label="${WORLDS[i].kn} key piece">${pieceSvg(i)}</button>`).join('');
+  $('#tray').innerHTML=order.map(i=>`<button class="pc" data-i="${i}" aria-label="${Q.worlds[i].kn} key piece">${pieceSvg(i)}</button>`).join('');
   $$('.pc').forEach(b=>b.addEventListener('pointerdown',grab));
 }
 function grab(e){
@@ -503,11 +525,11 @@ function grab(e){
   addEventListener('pointermove',mv);addEventListener('pointerup',up);addEventListener('pointercancel',up);
 }
 function place(i){
-  const s=$('#slot'+i);s.setAttribute('fill',WORLDS[i].key);s.setAttribute('stroke','#00000030');s.removeAttribute('stroke-dasharray');
+  const s=$('#slot'+i);s.setAttribute('fill',Q.worlds[i].key);s.setAttribute('stroke','#00000030');s.removeAttribute('stroke-dasharray');
   sfx('snap');const r=s.getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/2,16);
   F.placed++;
   if(F.placed<5){$('#fsay').textContent=['Yes! Keep going!','Great! More pieces!','Almost there!','One more piece!'][F.placed-1]}
-  else{$('#fkey').classList.add('done');sfx('key');$('#fsay').textContent='The Rainbow Key is ready! Tap the chest!';$('#chestbox').classList.add('ready')}
+  else{$('#fkey').classList.add('done');sfx('key');$('#fsay').textContent=`The ${Q.keyName} is ready! Tap the chest!`;$('#chestbox').classList.add('ready')}
 }
 $('#chestbox').onclick=()=>{
   if(F.placed<5){$('#fsay').textContent='The chest is locked. Build the key first!';return}
@@ -516,7 +538,7 @@ $('#chestbox').onclick=()=>{
   sfx('fanfare');confetti(160);setTimeout(()=>confetti(120),900);
   const r=$('#chestbox').getBoundingClientRect();burst(r.left+r.width/2,r.top+r.height/3,60,1.6);
   $('#fsay').textContent=`You did it, ${HEROES[S.hero].n}! The treasure is yours!`;
-  S.finished=true;save();$('#frow').classList.add('on');
+  prog().finished=true;save();$('#frow').classList.add('on');
 };
 $('#fBack').onclick=openMap;$('#fMap').onclick=openMap;$('#fHome').onclick=goHome;
 
